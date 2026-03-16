@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wine Density Prediction</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div>
+        <h1>Wine Density Prediction</h1>
+        <p class="subtitle">Predict <strong>{{ target }}</strong> from 10 physicochemical features (pre-trained model).</p>
+      </div>
+    </header>
+
+    <section class="grid">
+      <div class="card">
+        <h2>Model metrics</h2>
+        <div class="metrics">
+          <div class="metric">
+            <div class="k">R²</div>
+            <div class="v">{{ '%.4f'|format(metrics.get('r2', 0.0)) }}</div>
+          </div>
+          <div class="metric">
+            <div class="k">Accuracy proxy</div>
+            <div class="v">{{ '%.2f'|format(metrics.get('r2_percent', 0.0)) }}%</div>
+          </div>
+          <div class="metric">
+            <div class="k">MAE</div>
+            <div class="v">{{ '%.6f'|format(metrics.get('mae', 0.0)) }}</div>
+          </div>
+          <div class="metric">
+            <div class="k">RMSE</div>
+            <div class="v">{{ '%.6f'|format(metrics.get('rmse', 0.0)) }}</div>
+          </div>
+        </div>
+        <p class="muted">Artifacts: {{ artifacts.model }}, {{ artifacts.plot }}, {{ artifacts.metrics }}</p>
+      </div>
+
+      <div class="card">
+        <h2>Plot</h2>
+        {% if has_plot %}
+          <img class="plot" src="{{ url_for('plot_image') }}" alt="Actual vs predicted density" />
+        {% else %}
+          <p class="muted">Plot not found. Run <code>train_model.py</code> to generate it.</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <section class="stack">
+      <div class="card">
+        <h2>Dataset (10 samples)</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                {% for col in raw_data.columns %}
+                  <th>{{ col }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in raw_data.rows %}
+                <tr>
+                  {% for col in raw_data.columns %}
+                    <td>{{ row[col] }}</td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Training dataset (final)</h2>
+        {% if removed_columns %}
+          <p class="muted">
+            Removed columns during preprocessing: <strong>{{ removed_columns|join(', ') }}</strong>
+          </p>
+          {% if excluded_columns %}
+            <ul class="muted list">
+              {% for col, reason in excluded_columns.items() %}
+                <li><strong>{{ col }}</strong>: {{ reason }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        {% else %}
+          <p class="muted">No columns were removed during preprocessing.</p>
+        {% endif %}
+
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                {% for col in training_data.columns %}
+                  <th>{{ col }}</th>
+                {% endfor %}
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in training_data.rows %}
+                <tr>
+                  {% for col in training_data.columns %}
+                    <td>{{ row[col] }}</td>
+                  {% endfor %}
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Predict</h2>
+
+      {% if error %}
+        <div class="alert">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" class="form">
+        <div class="form-grid">
+          {% for feature in features %}
+            <label class="field">
+              <span class="label">{{ labels[feature] }}</span>
+              <input
+                name="{{ feature }}"
+                type="number"
+                step="any"
+                value="{{ values[feature] }}"
+                required
+              />
+            </label>
+          {% endfor %}
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit">Predict</button>
+          <a class="btn secondary" href="{{ url_for('index') }}">Reset</a>
+        </div>
+      </form>
+
+      {% if prediction is not none %}
+        <div class="result">
+          Predicted density: <span class="result-value">{{ '%.6f'|format(prediction) }}</span>
+        </div>
+      {% endif %}
+    </section>
+
+    <footer class="footer">
+      <span class="muted">Backend: Flask + scikit-learn model loaded from disk.</span>
+    </footer>
+  </div>
+</body>
+</html>
